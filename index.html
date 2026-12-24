@@ -1,0 +1,52 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ESAT TO MAKER</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="theme-color" content="#38bdf8">
+  <style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#020617;color:#e2e8f0;padding:24px}
+    .card{max-width:720px;margin:auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px}
+    button{padding:10px 14px;border-radius:10px;border:0;background:#38bdf8;color:#020617;font-weight:700;cursor:pointer;margin-right:8px}
+    input,select{padding:8px;border-radius:8px;border:1px solid #475569;background:#020617;color:#fff;margin:6px 0}
+    img{max-width:100%;margin-top:12px;border-radius:10px;display:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>ESAT TO MAKER</h2>
+    <p>Exact KB Compressor & Auto-Reset App</p>
+    <input type="file" id="fileInp" accept="image/*">
+    <input type="number" id="targetKb" value="100" min="10" placeholder="Target KB">
+    <div>
+      <button id="runBtn">Compress & Download</button>
+      <button id="resetBtn" style="background:#f87171;color:#fff">Clear & Reset</button>
+      <button id="installBtn" style="display:none;background:#818cf8;color:#fff">Install App</button>
+    </div>
+    <img id="preview">
+  </div>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    let promptEvt;
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptEvt = e; installBtn.style.display = "inline-block"; });
+    installBtn.onclick = async () => { if (!promptEvt) return; promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null; installBtn.style.display = "none"; };
+    function resetAll(){ fileInp.value=""; preview.removeAttribute("src"); preview.style.display="none"; location.reload(); }
+    resetBtn.onclick = resetAll;
+    runBtn.onclick = async () => {
+      const f = fileInp.files[0]; if (!f) return;
+      const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+      const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
+      cv.getContext("2d").drawImage(img,0,0);
+      const maxBytes = (Number(targetKb.value)||100)*1024;
+      let lo=0.1, hi=0.95, blob=null;
+      for(let i=0;i<7;i++){ const q=(lo+hi)/2; blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",q)); if(blob.size>maxBytes) hi=q; else lo=q; }
+      const url = URL.createObjectURL(blob); preview.src=url; preview.style.display="block";
+      const a = document.createElement("a"); a.href=url; a.download="esat-compressed.jpg"; a.click();
+      setTimeout(resetAll, 2500);
+    };
+  </script>
+</body>
+</html>
