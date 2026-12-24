@@ -8,45 +8,241 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <meta name="theme-color" content="#38bdf8">
   <style>
-    body{margin:0;font-family:system-ui,sans-serif;background:#020617;color:#e2e8f0;padding:24px}
-    .card{max-width:720px;margin:auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px}
-    button{padding:10px 14px;border-radius:10px;border:0;background:#38bdf8;color:#020617;font-weight:700;cursor:pointer;margin-right:8px}
-    input,select{padding:8px;border-radius:8px;border:1px solid #475569;background:#020617;color:#fff;margin:6px 0}
-    img{max-width:100%;margin-top:12px;border-radius:10px;display:none}
+    :root{--bg:#050816;--panel:#0f172a;--line:#1e293b;--acc:#38bdf8;--acc2:#818cf8;--danger:#f87171;--txt:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:radial-gradient(circle at 20% 0%,#172554,var(--bg) 55%);color:var(--txt);min-height:100vh;padding:18px}
+    .wrap{max-width:980px;margin:auto}
+    .top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .badge{font-size:12px;padding:4px 10px;border-radius:999px;background:#0b132b;border:1px solid #334155;color:#7dd3fc}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .tab{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);cursor:pointer;font-weight:600}
+    .tab.active{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#020617;border-color:transparent}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+    @media(max-width:800px){.grid{grid-template-columns:1fr}}
+    .card{background:rgba(15,23,42,.92);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+    .pane{display:none}.pane.active{display:block}
+    label{display:block;font-size:13px;color:#94a3b8;margin:10px 0 4px}
+    input,select,button{padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#020617;color:var(--txt);font-size:14px}
+    input[type=file]{width:100%}
+    .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .btn{border:0;background:var(--acc);color:#020617;font-weight:700;cursor:pointer}
+    .btn2{border:0;background:var(--acc2);color:#fff;font-weight:700;cursor:pointer}
+    .warn{border:0;background:var(--danger);color:#020617;font-weight:700;cursor:pointer}
+    canvas,img{max-width:100%;border-radius:12px;background:#020617;border:1px solid var(--line)}
+    .drawer{position:fixed;right:16px;bottom:16px;width:330px;max-width:calc(100vw - 32px);background:#0b132b;border:1px solid #38bdf8;border-radius:16px;padding:14px;display:none;z-index:50;box-shadow:0 20px 45px rgba(0,0,0,.6)}
+    .drawer.open{display:block}
+    .msg{font-size:13px;line-height:1.45;color:#cbd5e1;white-space:pre-line;max-height:220px;overflow:auto;margin:8px 0}
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>ESAT TO MAKER</h2>
-    <p>Exact KB Compressor & Auto-Reset App</p>
-    <input type="file" id="fileInp" accept="image/*">
-    <input type="number" id="targetKb" value="100" min="10" placeholder="Target KB">
+<div class="wrap">
+  <div class="top">
     <div>
-      <button id="runBtn">Compress & Download</button>
-      <button id="resetBtn" style="background:#f87171;color:#fff">Clear & Reset</button>
-      <button id="installBtn" style="display:none;background:#818cf8;color:#fff">Install App</button>
+      <h2 style="margin:0">ESAT TO MAKER</h2>
+      <span class="badge">100% Local RAM • Auto-Wipe Privacy</span>
     </div>
-    <img id="preview">
+    <div class="row" style="margin:0">
+      <button class="btn2" id="installBtn" style="display:none">Install App</button>
+      <button class="tab" id="helpToggle">AI Help</button>
+      <button class="warn" id="wipeBtn">Wipe & Refresh</button>
+    </div>
   </div>
-  <script>
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
-    let promptEvt;
-    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptEvt = e; installBtn.style.display = "inline-block"; });
-    installBtn.onclick = async () => { if (!promptEvt) return; promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null; installBtn.style.display = "none"; };
-    function resetAll(){ fileInp.value=""; preview.removeAttribute("src"); preview.style.display="none"; location.reload(); }
-    resetBtn.onclick = resetAll;
-    runBtn.onclick = async () => {
-      const f = fileInp.files[0]; if (!f) return;
+
+  <div class="tabs">
+    <button class="tab active" data-t="conv">PNG → JPEG & KB</button>
+    <button class="tab" data-t="bg">BG Remover</button>
+    <button class="tab" data-t="pass">Passport Photo</button>
+    <button class="tab" data-t="pdf">Images → PDF</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="pane active" id="pane-conv">
+        <h3 style="margin:0 0 6px">PNG / WebP → JPEG & Exact KB</h3>
+        <label>Select Image</label><input type="file" id="cFile" accept="image/*">
+        <label>Target Size (KB)</label><input type="number" id="cKb" value="100" min="10">
+        <div class="row"><button class="btn" id="cRun">Convert & Download</button></div>
+      </div>
+
+      <div class="pane" id="pane-bg">
+        <h3 style="margin:0 0 6px">Smart Edge Background Remover</h3>
+        <label>Select Image</label><input type="file" id="bFile" accept="image/*">
+        <label>Tolerance (10–90)</label><input type="number" id="bTol" value="38" min="5" max="120">
+        <label>Output Background</label>
+        <select id="bOut"><option value="transparent">Transparent PNG</option><option value="#ffffff">Pure White JPEG</option><option value="#1d4ed8">Passport Blue JPEG</option></select>
+        <div class="row"><button class="btn" id="bRun">Remove BG & Download</button></div>
+      </div>
+
+      <div class="pane" id="pane-pass">
+        <h3 style="margin:0 0 6px">Passport Size Sheet (300 DPI)</h3>
+        <label>Select Portrait</label><input type="file" id="pFile" accept="image/*">
+        <label>Format</label>
+        <select id="pFmt"><option value="india">India (35×45 mm)</option><option value="us">US (2×2 inch)</option></select>
+        <label>Copies on A4 Sheet</label>
+        <select id="pCount"><option value="6">6 Copies</option><option value="8">8 Copies</option><option value="12">12 Copies</option></select>
+        <div class="row"><button class="btn" id="pRun">Make Sheet & Download</button></div>
+      </div>
+
+      <div class="pane" id="pane-pdf">
+        <h3 style="margin:0 0 6px">Multi-Image → PDF (Local)</h3>
+        <label>Select Images (Multiple)</label><input type="file" id="pdfFiles" accept="image/*" multiple>
+        <div class="row"><button class="btn" id="pdfRun">Build & Download PDF</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Live Preview</strong><span id="meta" class="badge">No file</span>
+      </div>
+      <canvas id="outCanvas" width="600" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="helpDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong>ESAT AI Help</strong>
+    <button class="tab" id="helpClose" style="padding:4px 8px">×</button>
+  </div>
+  <div class="msg" id="helpLog">• Form KB limit: 50–100 KB ke liye Target KB mein 90 rakho.
+• BG Remover: corner pixel color detect karke background hatata hai (plain/light BG best).
+• Passport: A4 print sheet banata hai; Wipe & Refresh RAM clear karta hai.</div>
+  <div class="row" style="margin:0">
+    <input id="helpQ" placeholder="Ask kb, bg, passport, pdf..." style="flex:1">
+    <button class="btn" id="helpSend">Ask</button>
+  </div>
+</div>
+
+<script>
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  let promptEvt;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptEvt = e; installBtn.style.display = "inline-block"; });
+  installBtn.onclick = async () => { if (!promptEvt) return; promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null; installBtn.style.display = "none"; };
+
+  document.querySelectorAll(".tab[data-t]").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll(".tab[data-t]").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("pane-" + btn.dataset.t).classList.add("active");
+  });
+
+  const cv = outCanvas, ctx = cv.getContext("2d");
+  function wipeAndRefresh(){ ctx.clearRect(0,0,cv.width,cv.height); document.querySelectorAll("input[type=file]").forEach(i=>i.value=""); location.reload(); }
+  wipeBtn.onclick = wipeAndRefresh;
+
+  async function loadImg(inp){
+    const f = inp.files && inp.files[0];
+    if (!f) { alert("Pehle file choose karo."); return null; }
+    const img = new Image();
+    img.src = URL.createObjectURL(f);
+    await img.decode();
+    return { f, img };
+  }
+  function dlBlob(blob, name){
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = u; a.download = name; a.click();
+    meta.textContent = `${name} • ${(blob.size/1024).toFixed(1)} KB`;
+    setTimeout(()=>URL.revokeObjectURL(u), 8000);
+  }
+
+  cRun.onclick = async () => {
+    const d = await loadImg(cFile); if (!d) return;
+    cv.width = d.img.width; cv.height = d.img.height;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(d.img,0,0);
+    const maxB = (Number(cKb.value)||100)*1024;
+    let lo=.1, hi=.95, blob=null;
+    for(let i=0;i<8;i++){ const q=(lo+hi)/2; blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",q)); if(blob.size>maxB) hi=q; else lo=q; }
+    dlBlob(blob, "esat-compressed.jpg");
+  };
+
+  bRun.onclick = async () => {
+    const d = await loadImg(bFile); if (!d) return;
+    cv.width = d.img.width; cv.height = d.img.height;
+    ctx.drawImage(d.img,0,0);
+    const imgData = ctx.getImageData(0,0,cv.width,cv.height), px = imgData.data;
+    const [br,bg,bb] = [px[0],px[1],px[2]], tol = Number(bTol.value)||38;
+    for(let i=0;i<px.length;i+=4){
+      const dist = Math.hypot(px[i]-br, px[i+1]-bg, px[i+2]-bb);
+      if (dist < tol) px[i+3] = 0;
+    }
+    ctx.putImageData(imgData,0,0);
+    const mode = bOut.value;
+    if (mode === "transparent") {
+      dlBlob(await new Promise(r=>cv.toBlob(r,"image/png")), "esat-nobg.png");
+    } else {
+      const tmp = document.createElement("canvas"); tmp.width=cv.width; tmp.height=cv.height;
+      const tctx = tmp.getContext("2d"); tctx.fillStyle=mode; tctx.fillRect(0,0,tmp.width,tmp.height); tctx.drawImage(cv,0,0);
+      dlBlob(await new Promise(r=>tmp.toBlob(r,"image/jpeg",.92)), "esat-bg.jpg");
+    }
+  };
+
+  pRun.onclick = async () => {
+    const d = await loadImg(pFile); if (!d) return;
+    const [pw,ph] = pFmt.value === "india" ? [413,531] : [600,600];
+    const cols = 4, count = Number(pCount.value)||6, rows = Math.ceil(count/cols);
+    const pad = 24;
+    cv.width = cols*pw + (cols+1)*pad; cv.height = rows*ph + (rows+1)*pad;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+    for(let i=0;i<count;i++){
+      const r = Math.floor(i/cols), c = i%cols;
+      const x = pad + c*(pw+pad), y = pad + r*(ph+pad);
+      const scale = Math.max(pw/d.img.width, ph/d.img.height);
+      const sw = pw/scale, sh = ph/scale;
+      ctx.drawImage(d.img, (d.img.width-sw)/2, (d.img.height-sh)/2, sw, sh, x, y, pw, ph);
+      ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(x,y,pw,ph);
+    }
+    dlBlob(await new Promise(r=>cv.toBlob(r,"image/jpeg",.95)), `passport-${pFmt.value}-${count}.jpg`);
+  };
+
+  pdfRun.onclick = async () => {
+    const files = [...(pdfFiles.files||[])];
+    if (!files.length) { alert("Kam se kam 1 image chuno."); return; }
+    const pages = [];
+    for (const f of files){
       const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
-      const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
-      cv.getContext("2d").drawImage(img,0,0);
-      const maxBytes = (Number(targetKb.value)||100)*1024;
-      let lo=0.1, hi=0.95, blob=null;
-      for(let i=0;i<7;i++){ const q=(lo+hi)/2; blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",q)); if(blob.size>maxBytes) hi=q; else lo=q; }
-      const url = URL.createObjectURL(blob); preview.src=url; preview.style.display="block";
-      const a = document.createElement("a"); a.href=url; a.download="esat-compressed.jpg"; a.click();
-      setTimeout(resetAll, 2500);
-    };
-  </script>
+      const c = document.createElement("canvas"); c.width=img.width; c.height=img.height;
+      c.getContext("2d").drawImage(img,0,0);
+      const b64 = c.toDataURL("image/jpeg",.85).split(",")[1];
+      pages.push({ w:img.width, h:img.height, bytes:Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0)) });
+    }
+    const enc = new TextEncoder(), parts = [], offsets = [0];
+    let pos = 0;
+    const push = s => { const u = typeof s==="string"?enc.encode(s):s; parts.push(u); pos+=u.length; };
+    push("%PDF-1.4\n");
+    const catalogId = 1, pagesId = 2;
+    const imgObjs = pages.map((_,i)=>3+i*2), pageObjs = pages.map((_,i)=>4+i*2);
+    const nextId = 3 + pages.length*2;
+    offsets[catalogId]=pos; push(`${catalogId} 0 obj<</Type/Catalog/Pages ${pagesId} 0 R>>endobj\n`);
+    offsets[pagesId]=pos; push(`${pagesId} 0 obj<</Type/Pages/Count ${pages.length}/Kids[${pageObjs.map(id=>id+" 0 R").join(" ")}]>>endobj\n`);
+    pages.forEach((p,i)=>{
+      const iid=imgObjs[i], pid=pageObjs[i], cid=nextId+i;
+      const stream = `q ${p.w} 0 0 ${p.h} 0 0 cm /Im${i} Do Q\n`;
+      offsets[iid]=pos; push(`${iid} 0 obj<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.bytes.length}>>stream\n`);
+      push(p.bytes); push(`\nendstream endobj\n`);
+      offsets[cid]=pos; push(`${cid} 0 obj<</Length ${stream.length}>>stream\n${stream}endstream endobj\n`);
+      offsets[pid]=pos; push(`${pid} 0 obj<</Type/Page/Parent ${pagesId} 0 R/MediaBox[0 0 ${p.w} ${p.h}]/Resources<</XObject<</Im${i} ${iid} 0 R>>>>/Contents ${cid} 0 R>>endobj\n`);
+    });
+    const xrefPos = pos;
+    const total = nextId + pages.length;
+    push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for(let i=1;i<total;i++) push(String(offsets[i]||0).padStart(10,"0")+" 00000 n \n");
+    push(`trailer<</Size ${total}/Root ${catalogId} 0 R>>\nstartxref\n${xrefPos}\n%%EOF`);
+    dlBlob(new Blob(parts,{type:"application/pdf"}), "esat-merged.pdf");
+  };
+
+  helpToggle.onclick = () => helpDrawer.classList.toggle("open");
+  helpClose.onclick = () => helpDrawer.classList.remove("open");
+  helpSend.onclick = () => {
+    const q = helpQ.value.trim().toLowerCase(); if (!q) return;
+    let ans = "Tabs: PNG→JPEG & KB, BG Remover, Passport Photo, Images→PDF. Sab local hai.";
+    if (q.includes("kb")||q.includes("compress")) ans = "PNG→JPEG tab mein Target KB daal kar binary-search compression chalta hai.";
+    else if (q.includes("bg")||q.includes("remove")) ans = "BG Remover plain/light background ke liye best hai; Tolerance 25–55 rakho.";
+    else if (q.includes("passport")) ans = "Passport tab mein India (35×45mm) ya US (2×2in) sheet banti hai.";
+    else if (q.includes("pdf")) ans = "Images→PDF tab mein multiple photos select karke direct PDF banta hai.";
+    helpLog.textContent += `\nYou: ${helpQ.value}\nAI: ${ans}`;
+    helpQ.value = "";
+  };
+</script>
 </body>
 </html>
